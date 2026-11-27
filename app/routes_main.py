@@ -316,12 +316,21 @@ def delete_installment(plan_id: int):
         plan = db.execute("SELECT id FROM installment_plans WHERE id=?", (plan_id,)).fetchone()
         if plan is None:
             raise HTTPException(404, "Taksit planı bulunamadı")
-        completed_count = db.execute(
-            "SELECT COUNT(*) AS n FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
+        completed = db.execute(
+            "SELECT entry_id FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
             (plan_id,),
-        ).fetchone()["n"]
-        if completed_count:
-            raise HTTPException(409, "Bu planda gerçekleşmiş taksitler var. Hesap hareketleri korunarak plan silinemez.")
+        ).fetchall()
+        # Keep completed payments as ordinary historical transactions, but detach
+        # them from the plan before removing its occurrence links.
+        for item in completed:
+            db.execute(
+                "UPDATE entries SET source_type=NULL,source_id=NULL,occurrence_key=NULL WHERE id=?",
+                (item["entry_id"],),
+            )
+        db.execute(
+            "DELETE FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
+            (plan_id,),
+        )
         db.execute(
             "DELETE FROM occurrence_overrides WHERE source_type='installment' AND source_id=?",
             (plan_id,),
