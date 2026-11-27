@@ -174,6 +174,14 @@ class BudgetApiSmokeTest(unittest.TestCase):
         laptop_forecast = next(x for x in december if x["source_type"] == "installment")
         self.assertEqual(laptop_forecast["amount"], 1700)
         self.assertEqual(laptop_forecast["due_date"], "2026-12-05")
+        protected_plan_edit = client.patch(f"/api/installments/{plan_id}", json={
+            "statement_date": "2026-11-10", "name": "Laptop updated",
+        })
+        self.assertEqual(protected_plan_edit.status_code, 200, protected_plan_edit.text)
+        protected_count_edit = client.patch(f"/api/installments/{plan_id}", json={
+            "current_installment": 1,
+        })
+        self.assertEqual(protected_count_edit.status_code, 409, protected_count_edit.text)
         completed_installment = client.post(f"/api/installments/{plan_id}/complete", json={
             "occurrence_key": "3",
         })
