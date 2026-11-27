@@ -239,6 +239,22 @@
       <div class="dialog-actions"><button type="button" class="button secondary" id="edit-cancel">Vazgeç</button><button type="submit" class="button primary">Değişiklikleri kaydet</button></div>
     </form>
   </dialog>
+  <dialog class="edit-dialog" id="installment-edit-dialog">
+    <form id="installment-edit-form" class="edit-form">
+      <div class="dialog-heading"><div><p class="eyebrow">TAKSİT PLANI</p><h2>Taksit planını düzenle</h2><p class="muted">Tarih ve plan bilgileri tüm bekleyen taksitlere uygulanır.</p></div><button type="button" class="icon-button" id="installment-edit-close" aria-label="Kapat">×</button></div>
+      <input type="hidden" id="installment-edit-id">
+      <div class="form-grid">
+        <div class="field full"><label for="installment-edit-name">Ürün / harcama adı</label><input required id="installment-edit-name" name="name" maxlength="100"></div>
+        <div class="field"><label for="installment-edit-total">Toplam fiyat (TL)</label><input required type="number" min="0.01" step="0.01" id="installment-edit-total" name="total_amount"></div>
+        <div class="field"><label for="installment-edit-account">Kredi kartı / hesap</label><select required id="installment-edit-account" name="account_id"></select></div>
+        <div class="field"><label for="installment-edit-no">Mevcut taksit</label><input required type="number" min="1" max="120" id="installment-edit-no" name="current_installment"></div>
+        <div class="field"><label for="installment-edit-count">Toplam taksit</label><input required type="number" min="1" max="120" id="installment-edit-count" name="total_installments"></div>
+        <div class="field"><label for="installment-edit-date">Ekstre / mevcut taksit tarihi</label><input required type="text" inputmode="numeric" maxlength="10" data-date-input placeholder="GG.AA.YYYY" id="installment-edit-date" name="statement_date"></div>
+        <div class="field"><label for="installment-edit-category">Kategori</label><input id="installment-edit-category" name="category"></div>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="installment-edit-cancel">Vazgeç</button><button type="submit" class="button primary">Değişiklikleri kaydet</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/app.js" defer></script>
 </body>
