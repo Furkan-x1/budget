@@ -183,6 +183,34 @@ class BudgetApiSmokeTest(unittest.TestCase):
         })
         self.assertEqual(laptop_entry.status_code, 200, laptop_entry.text)
 
+        # Plans with completed installments cannot be deleted, protecting historical balances.
+        protected_delete = client.delete(f"/api/installments/{plan_id}")
+        self.assertEqual(protected_delete.status_code, 409, protected_delete.text)
+
+        # A plan with no completed installments can be edited as a whole and safely deleted.
+        editable_date = budget.add_months(budget.date.today().replace(day=1), 3)
+        editable_plan = client.post("/api/installments", json={
+            "name": "Düzenlenebilir plan", "total_amount": 6000, "account_id": bank,
+            "category": "Alışveriş", "total_installments": 3,
+            "current_installment": 1, "statement_date": editable_date.isoformat(),
+        })
+        self.assertEqual(editable_plan.status_code, 200, editable_plan.text)
+        editable_id = editable_plan.json()["id"]
+        new_plan_date = budget.add_months(editable_date, 1)
+        edited_plan = client.patch(f"/api/installments/{editable_id}", json={
+            "name": "Düzeltilmiş plan", "total_amount": 7500,
+            "statement_date": new_plan_date.isoformat(),
+        })
+        self.assertEqual(edited_plan.status_code, 200, edited_plan.text)
+        edited_occurrences = client.get(
+            f"/api/occurrences?from_date={new_plan_date.isoformat()}&to_date={new_plan_date.isoformat()}"
+        ).json()
+        self.assertTrue(any(x["source_id"] == editable_id and x["description"].startswith("Düzeltilmiş plan")
+                            and x["amount"] == 2500 for x in edited_occurrences))
+        deleted_plan = client.delete(f"/api/installments/{editable_id}")
+        self.assertEqual(deleted_plan.status_code, 200, deleted_plan.text)
+        self.assertFalse(any(x["id"] == editable_id for x in client.get("/api/installments").json()))
+
         # A future first installment must remain pending; completing it can be reversed.
         future_statement = budget.add_months(budget.date.today().replace(day=1), 1)
         future_month = future_statement.strftime("%Y-%m")
