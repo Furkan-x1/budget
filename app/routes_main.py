@@ -287,8 +287,8 @@ def update_installment(plan_id: int, data: InstallmentUpdate):
             "SELECT COUNT(*) AS n FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
             (plan_id,),
         ).fetchone()["n"]
-        if completed_count:
-            raise HTTPException(409, "Bu planda gerçekleşmiş taksitler var. Hesap hareketlerini korumak için ana plan değiştirilemiyor; bekleyen taksitleri tek tek düzenleyebilirsin.")
+        if completed_count and ("total_installments" in fields or "current_installment" in fields):
+            raise HTTPException(409, "Gerçekleşmiş taksitler varken mevcut/toplam taksit sayısı değiştirilemez. Tarih, tutar, hesap, kategori ve ad yine düzenlenebilir.")
         values = {key: fields.get(key, plan[key]) for key in (
             "name", "total_amount", "account_id", "category", "total_installments",
             "current_installment", "statement_date",
