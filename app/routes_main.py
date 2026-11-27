@@ -307,10 +307,6 @@ def update_installment(plan_id: int, data: InstallmentUpdate):
              values["statement_date"].isoformat() if isinstance(values["statement_date"], date)
              else values["statement_date"], plan_id),
         )
-        db.execute(
-            "DELETE FROM occurrence_overrides WHERE source_type='installment' AND source_id=?",
-            (plan_id,),
-        )
     return {"ok": True}
 
 
