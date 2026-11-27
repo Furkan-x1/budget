@@ -274,6 +274,66 @@ def list_installments():
     return [dict(r) for r in rows]
 
 
+@app.patch("/api/installments/{plan_id}")
+def update_installment(plan_id: int, data: InstallmentUpdate):
+    fields = data.model_dump(exclude_unset=True)
+    if not fields:
+        raise HTTPException(400, "Düzenlenecek alan gönderilmedi")
+    with db_conn() as db:
+        plan = db.execute("SELECT * FROM installment_plans WHERE id=?", (plan_id,)).fetchone()
+        if plan is None:
+            raise HTTPException(404, "Taksit planı bulunamadı")
+        completed_count = db.execute(
+            "SELECT COUNT(*) AS n FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
+            (plan_id,),
+        ).fetchone()["n"]
+        if completed_count:
+            raise HTTPException(409, "Bu planda gerçekleşmiş taksitler var. Hesap hareketlerini korumak için ana plan değiştirilemiyor; bekleyen taksitleri tek tek düzenleyebilirsin.")
+        values = {key: fields.get(key, plan[key]) for key in (
+            "name", "total_amount", "account_id", "category", "total_installments",
+            "current_installment", "statement_date",
+        )}
+        if values["current_installment"] > values["total_installments"]:
+            raise HTTPException(400, "Mevcut taksit numarası toplam taksit sayısından büyük olamaz")
+        ensure_account(db, int(values["account_id"]))
+        if not str(values["name"]).strip():
+            raise HTTPException(400, "Ürün / harcama adı boş olamaz")
+        db.execute(
+            """UPDATE installment_plans SET name=?,total_amount=?,account_id=?,category=?,
+               total_installments=?,current_installment=?,statement_date=? WHERE id=?""",
+            (str(values["name"]).strip(), values["total_amount"], values["account_id"],
+             str(values["category"] or "").strip(), values["total_installments"],
+             values["current_installment"],
+             values["statement_date"].isoformat() if isinstance(values["statement_date"], date)
+             else values["statement_date"], plan_id),
+        )
+        db.execute(
+            "DELETE FROM occurrence_overrides WHERE source_type='installment' AND source_id=?",
+            (plan_id,),
+        )
+    return {"ok": True}
+
+
+@app.delete("/api/installments/{plan_id}")
+def delete_installment(plan_id: int):
+    with db_conn() as db:
+        plan = db.execute("SELECT id FROM installment_plans WHERE id=?", (plan_id,)).fetchone()
+        if plan is None:
+            raise HTTPException(404, "Taksit planı bulunamadı")
+        completed_count = db.execute(
+            "SELECT COUNT(*) AS n FROM completed_occurrences WHERE source_type='installment' AND source_id=?",
+            (plan_id,),
+        ).fetchone()["n"]
+        if completed_count:
+            raise HTTPException(409, "Bu planda gerçekleşmiş taksitler var. Hesap hareketleri korunarak plan silinemez.")
+        db.execute(
+            "DELETE FROM occurrence_overrides WHERE source_type='installment' AND source_id=?",
+            (plan_id,),
+        )
+        db.execute("DELETE FROM installment_plans WHERE id=?", (plan_id,))
+    return {"ok": True}
+
+
 @app.post("/api/installments/{plan_id}/complete")
 def complete_installment(plan_id: int, data: OccurrenceCompleteIn):
     try:
