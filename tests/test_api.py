@@ -219,6 +219,24 @@ class BudgetApiSmokeTest(unittest.TestCase):
         self.assertEqual(deleted_plan.status_code, 200, deleted_plan.text)
         self.assertFalse(any(x["id"] == editable_id for x in client.get("/api/installments").json()))
 
+        # Deleting a plan with auto-completed historical installments preserves their ledger entries.
+        past_statement = budget.add_months(budget.date.today().replace(day=1), -2)
+        past_plan = client.post("/api/installments", json={
+            "name": "Yanlış tarihli plan", "total_amount": 2000, "account_id": bank,
+            "category": "Alışveriş", "total_installments": 2,
+            "current_installment": 2, "statement_date": past_statement.isoformat(),
+        })
+        self.assertEqual(past_plan.status_code, 200, past_plan.text)
+        past_plan_id = past_plan.json()["id"]
+        self.assertEqual(past_plan.json()["historical_installments_added"], 1)
+        past_entry = next(x for x in client.get("/api/entries").json()
+                          if x["description"] == "Yanlış tarihli plan · 1/2")
+        deleted_past_plan = client.delete(f"/api/installments/{past_plan_id}")
+        self.assertEqual(deleted_past_plan.status_code, 200, deleted_past_plan.text)
+        preserved_entry = next(x for x in client.get("/api/entries").json() if x["id"] == past_entry["id"])
+        self.assertIsNone(preserved_entry["source_type"])
+        self.assertIsNone(preserved_entry["source_id"])
+
         # A future first installment must remain pending; completing it can be reversed.
         future_statement = budget.add_months(budget.date.today().replace(day=1), 1)
         future_month = future_statement.strftime("%Y-%m")
