@@ -245,6 +245,16 @@ class InstallmentIn(BaseModel):
     statement_date: date
 
 
+class InstallmentUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    total_amount: float | None = Field(default=None, gt=0)
+    account_id: int | None = None
+    category: str | None = Field(default=None, max_length=60)
+    total_installments: int | None = Field(default=None, ge=1, le=120)
+    current_installment: int | None = Field(default=None, ge=1, le=120)
+    statement_date: date | None = None
+
+
 class OccurrenceCompleteIn(BaseModel):
     occurrence_key: str
 
