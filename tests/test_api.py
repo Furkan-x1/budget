@@ -191,9 +191,11 @@ class BudgetApiSmokeTest(unittest.TestCase):
         })
         self.assertEqual(laptop_entry.status_code, 200, laptop_entry.text)
 
-        # Plans with completed installments cannot be deleted, protecting historical balances.
+        # Deleting a plan with completed installments keeps its transactions as manual history.
         protected_delete = client.delete(f"/api/installments/{plan_id}")
-        self.assertEqual(protected_delete.status_code, 409, protected_delete.text)
+        self.assertEqual(protected_delete.status_code, 200, protected_delete.text)
+        preserved_entries = client.get("/api/entries?month=2026-12").json()
+        self.assertTrue(any(e["description"] == "Laptop updated · 3/4" for e in preserved_entries))
 
         # A plan with no completed installments can be edited as a whole and safely deleted.
         editable_date = budget.add_months(budget.date.today().replace(day=1), 3)
@@ -294,10 +296,12 @@ class BudgetApiSmokeTest(unittest.TestCase):
         self.assertIn("planned_income", outlook_data)
         self.assertIn("total_expense", outlook_data)
         self.assertAlmostEqual(outlook_data["projected_net"], outlook_data["total_income"] - outlook_data["total_expense"])
-        dashboard_net_worth = client.get("/api/dashboard?month=2026-12").json()["total_net_worth"]
+        november_outlook = client.get("/api/month-outlook?month=2026-11").json()
+        # Advancing the selected month by one month should add that month's
+        # recorded and pending net cash flow to the cumulative net-worth forecast.
         self.assertAlmostEqual(
-            outlook_data["projected_total_net_worth"],
-            dashboard_net_worth + outlook_data["planned_income"] - outlook_data["planned_expense"],
+            outlook_data["projected_total_net_worth"] - november_outlook["projected_total_net_worth"],
+            outlook_data["projected_net"],
         )
         self.assertGreaterEqual(outlook_data["planned_count"], 1)
         self.assertIn("planned_income_items", outlook_data)
