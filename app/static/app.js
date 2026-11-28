@@ -149,7 +149,7 @@ async function loadMonthOutlook(month){
   const max=Math.max(1,data.total_income,data.total_expense);
   $('#outlook-income-bar').style.width=(data.total_income/max*100)+'%';
   $('#outlook-expense-bar').style.width=(data.total_expense/max*100)+'%';
-  $('#outlook-foot').textContent=`${data.planned_count} bekleyen planlı işlem dahil${data.quote_stale?' · Bazı döviz/altın kurları eski':''}`;
+  $('#outlook-foot').textContent=`İçinde bulunulan ayın başından seçili ay sonuna kadar ${data.projected_plan_count} bekleyen plan dahil${data.quote_stale?' · Bazı döviz/altın kurları eski':''}`;
 }
 async function loadDashboard(){
   const [d,a,goals]=await Promise.all([api(`/api/dashboard?month=${state.month}`),api(`/api/analytics?month=${state.month}&months=12`),api('/api/goals')]);
