@@ -195,7 +195,7 @@ class BudgetApiSmokeTest(unittest.TestCase):
         protected_delete = client.delete(f"/api/installments/{plan_id}")
         self.assertEqual(protected_delete.status_code, 200, protected_delete.text)
         preserved_entries = client.get("/api/entries?month=2026-12").json()
-        self.assertTrue(any(e["description"] == "Laptop updated · 3/4" for e in preserved_entries))
+        self.assertTrue(any(e["description"] == "Laptop · özel taksit" for e in preserved_entries))
 
         # A plan with no completed installments can be edited as a whole and safely deleted.
         editable_date = budget.add_months(budget.date.today().replace(day=1), 3)
