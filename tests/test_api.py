@@ -234,7 +234,7 @@ class BudgetApiSmokeTest(unittest.TestCase):
         deleted_past_plan = client.delete(f"/api/installments/{past_plan_id}")
         self.assertEqual(deleted_past_plan.status_code, 200, deleted_past_plan.text)
         preserved_entry = next(x for x in client.get("/api/entries").json() if x["id"] == past_entry["id"])
-        self.assertIsNone(preserved_entry["source_type"])
+        self.assertEqual(preserved_entry["source_type"], "manual")
         self.assertIsNone(preserved_entry["source_id"])
 
         # A future first installment must remain pending; completing it can be reversed.
