@@ -235,6 +235,14 @@ class ScheduleIn(BaseModel):
     end_date: date | None = None
 
 
+class ScheduleUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    entry_type: Literal["income", "expense"]
+    amount: float = Field(gt=0)
+    account_id: int
+    category: str = Field(default="", max_length=60)
+
+
 class InstallmentIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     total_amount: float = Field(gt=0)
