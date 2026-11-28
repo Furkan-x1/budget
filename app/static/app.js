@@ -122,15 +122,17 @@ function renderDashboardGoals(goals){
   }).join('');
 }
 function renderOutlookItems(items){
-  if(!items?.length)return '<div class="outlook-items-empty">Bu ay için bekleyen plan yok.</div>';
+  if(!items?.length)return '<div class="outlook-items-empty">Bu ay için işlem yok.</div>';
   return items.map(item=>`<div class="outlook-item"><div class="outlook-item-main"><strong>${esc(item.description)}</strong><span>${dateLabel(item.due_date)} · ${esc(item.category||'Kategorisiz')} · ${esc(item.account_name)}</span></div><strong class="outlook-item-amount">${fmtTRY(item.amount_try)}</strong></div>`).join('');
 }
-function setOutlookItemsExpanded(type,expanded){
-  const button=$(`#outlook-${type}-toggle`),panel=$(`#outlook-${type}-items`);
-  if(!button||!panel)return;
-  button.setAttribute('aria-expanded',String(expanded));
-  button.textContent=expanded?'Planları gizle ↑':'Planları göster →';
-  panel.classList.toggle('hidden',!expanded);
+function setOutlookItemsExpanded(expanded){
+  ['income','expense'].forEach(type=>{
+    const button=$(`#outlook-${type}-toggle`),panel=$(`#outlook-${type}-items`);
+    if(!button||!panel)return;
+    button.setAttribute('aria-expanded',String(expanded));
+    button.textContent=expanded?'İşlemleri gizle ↑':'İşlemleri göster →';
+    panel.classList.toggle('hidden',!expanded);
+  });
 }
 async function loadMonthOutlook(month){
   const data=await api(`/api/month-outlook?month=${encodeURIComponent(month)}`);
@@ -293,8 +295,8 @@ async function loadCategories(){
 async function refreshAll(){await loadAccounts();await loadDashboard();if(state.page==='transactions')await loadEntries();if(state.page==='plans')await loadPlans();if(state.page==='debts')await loadDebts();if(state.page==='goals')await loadGoals();if(state.page==='reports')await loadAnalytics();if(state.page==='categories')await loadCategories()}
 
 $('#outlook-month').value=localDate().slice(0,7);
-$('#outlook-income-toggle').addEventListener('click',()=>setOutlookItemsExpanded('income',$('#outlook-income-toggle').getAttribute('aria-expanded')!=='true'));
-$('#outlook-expense-toggle').addEventListener('click',()=>setOutlookItemsExpanded('expense',$('#outlook-expense-toggle').getAttribute('aria-expanded')!=='true'));
+$('#outlook-income-toggle').addEventListener('click',()=>setOutlookItemsExpanded($('#outlook-income-toggle').getAttribute('aria-expanded')!=='true'));
+$('#outlook-expense-toggle').addEventListener('click',()=>setOutlookItemsExpanded($('#outlook-income-toggle').getAttribute('aria-expanded')!=='true'));
 $('#outlook-month').addEventListener('change',e=>{if(e.target.value)loadMonthOutlook(e.target.value).catch(err=>toast(err.message))});
 $('#outlook-prev').addEventListener('click',()=>{const m=$('#outlook-month').value||localDate().slice(0,7);$('#outlook-month').value=isoMonthOffset(m,-1).slice(0,7);loadMonthOutlook($('#outlook-month').value).catch(err=>toast(err.message))});
 $('#outlook-next').addEventListener('click',()=>{const m=$('#outlook-month').value||localDate().slice(0,7);$('#outlook-month').value=isoMonthOffset(m,1).slice(0,7);loadMonthOutlook($('#outlook-month').value).catch(err=>toast(err.message))});
