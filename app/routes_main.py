@@ -324,7 +324,7 @@ def delete_installment(plan_id: int):
         # them from the plan before removing its occurrence links.
         for item in completed:
             db.execute(
-                "UPDATE entries SET source_type=NULL,source_id=NULL,occurrence_key=NULL WHERE id=?",
+                "UPDATE entries SET source_type='manual',source_id=NULL,occurrence_key=NULL WHERE id=?",
                 (item["entry_id"],),
             )
         db.execute(
