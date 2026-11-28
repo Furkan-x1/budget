@@ -138,6 +138,7 @@ async function loadMonthOutlook(month){
   const data=await api(`/api/month-outlook?month=${encodeURIComponent(month)}`);
   $('#outlook-month').value=data.month;
   $('#outlook-month-label').textContent=`${monthLabel(data.month)} ayı tahmini net`;
+  const totalNet=$('#outlook-total-net-value');totalNet.textContent=fmtTRY(data.projected_total_net_worth);totalNet.classList.toggle('positive',data.projected_total_net_worth>=0);totalNet.classList.toggle('negative',data.projected_total_net_worth<0);
   const net=$('#outlook-net-value');net.textContent=fmtTRY(data.projected_net);net.classList.toggle('positive',data.projected_net>=0);net.classList.toggle('negative',data.projected_net<0);
   $('#outlook-income').textContent=fmtTRY(data.total_income);
   $('#outlook-expense').textContent=fmtTRY(data.total_expense);
