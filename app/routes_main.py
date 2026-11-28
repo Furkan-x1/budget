@@ -173,6 +173,24 @@ def create_schedule(data: ScheduleIn):
     return {"id": cur.lastrowid}
 
 
+@app.patch("/api/schedules/{schedule_id}")
+def update_schedule(schedule_id: int, data: ScheduleUpdate):
+    name = data.name.strip()
+    if not name:
+        raise HTTPException(400, "İşlem adı boş olamaz")
+    with db_conn() as db:
+        if db.execute("SELECT 1 FROM schedules WHERE id=?", (schedule_id,)).fetchone() is None:
+            raise HTTPException(404, "Tekrarlanan işlem bulunamadı")
+        ensure_account(db, data.account_id)
+        db.execute(
+            """UPDATE schedules
+               SET name=?,entry_type=?,amount=?,account_id=?,category=?
+               WHERE id=?""",
+            (name, data.entry_type, data.amount, data.account_id, data.category.strip(), schedule_id),
+        )
+    return {"ok": True}
+
+
 @app.patch("/api/schedules/{schedule_id}/toggle")
 def toggle_schedule(schedule_id: int):
     with db_conn() as db:
