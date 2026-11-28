@@ -294,6 +294,11 @@ class BudgetApiSmokeTest(unittest.TestCase):
         self.assertIn("planned_income", outlook_data)
         self.assertIn("total_expense", outlook_data)
         self.assertAlmostEqual(outlook_data["projected_net"], outlook_data["total_income"] - outlook_data["total_expense"])
+        dashboard_net_worth = client.get("/api/dashboard?month=2026-12").json()["total_net_worth"]
+        self.assertAlmostEqual(
+            outlook_data["projected_total_net_worth"],
+            dashboard_net_worth + outlook_data["planned_income"] - outlook_data["planned_expense"],
+        )
         self.assertGreaterEqual(outlook_data["planned_count"], 1)
         self.assertIn("planned_income_items", outlook_data)
         self.assertIn("planned_expense_items", outlook_data)
