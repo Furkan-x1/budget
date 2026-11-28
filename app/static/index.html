@@ -255,6 +255,20 @@
       <div class="dialog-actions"><button type="button" class="button secondary" id="installment-edit-cancel">Vazgeç</button><button type="submit" class="button primary">Değişiklikleri kaydet</button></div>
     </form>
   </dialog>
+  <dialog class="edit-dialog" id="schedule-edit-dialog">
+    <form id="schedule-edit-form" class="edit-form">
+      <div class="dialog-heading"><div><p class="eyebrow">DÜZENLİ İŞLEM</p><h2>Tekrarlanan işlemi düzenle</h2><p class="muted">Değişiklikler yalnızca bekleyen işlemlere uygulanır. Gerçekleşmiş geçmiş kayıtlar değişmez.</p></div><button type="button" class="icon-button" id="schedule-edit-close" aria-label="Kapat">×</button></div>
+      <input type="hidden" id="schedule-edit-id">
+      <div class="form-grid">
+        <div class="field full"><label for="schedule-edit-name">İşlem adı</label><input required id="schedule-edit-name" name="name" maxlength="100"></div>
+        <div class="field"><label for="schedule-edit-type">Tür</label><select id="schedule-edit-type" name="entry_type"><option value="income">Gelir</option><option value="expense">Gider</option></select></div>
+        <div class="field"><label for="schedule-edit-amount">Tutar</label><input required type="number" min="0.01" step="0.01" id="schedule-edit-amount" name="amount"></div>
+        <div class="field full"><label for="schedule-edit-account">Hesap</label><select required id="schedule-edit-account" name="account_id"></select></div>
+        <div class="field full"><label for="schedule-edit-category">Kategori</label><input id="schedule-edit-category" name="category" maxlength="60" list="category-options"></div>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="schedule-edit-cancel">Vazgeç</button><button type="submit" class="button primary">Değişiklikleri kaydet</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/app.js" defer></script>
 </body>
