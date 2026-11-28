@@ -327,10 +327,19 @@ def occurrence_done(db: sqlite3.Connection, source_type: str, source_id: int, ke
     ).fetchone() is not None
 
 
-def account_balance(db: sqlite3.Connection, account: sqlite3.Row) -> float:
+def account_balance(db: sqlite3.Connection, account: sqlite3.Row, as_of: date | None = None) -> float:
     balance = float(account["opening_balance"])
     account_id = int(account["id"])
-    rows = db.execute("SELECT * FROM entries WHERE account_id=? OR target_account_id=?", (account_id, account_id)).fetchall()
+    if as_of is None:
+        rows = db.execute(
+            "SELECT * FROM entries WHERE account_id=? OR target_account_id=?",
+            (account_id, account_id),
+        ).fetchall()
+    else:
+        rows = db.execute(
+            "SELECT * FROM entries WHERE (account_id=? OR target_account_id=?) AND entry_date<=?",
+            (account_id, account_id, as_of.isoformat()),
+        ).fetchall()
     liability = account["kind"] == "credit_card"
     for entry in rows:
         if entry["account_id"] == account_id:
@@ -368,16 +377,34 @@ def amount_to_try(asset_code: str, amount: float, quotes: dict[str, dict]) -> fl
     return float(amount) * float(quote["bid"]) if quote else 0.0
 
 
-def total_net_worth_try(db: sqlite3.Connection, quotes: dict[str, dict]) -> tuple[float, bool]:
+def total_net_worth_try(
+    db: sqlite3.Connection, quotes: dict[str, dict], as_of: date | None = None
+) -> tuple[float, bool]:
     total = 0.0
     stale = False
     for account in db.execute("SELECT * FROM accounts").fetchall():
-        balance = account_balance(db, account)
+        balance = account_balance(db, account, as_of=as_of)
         value, is_stale = value_in_try(account["asset_code"], balance, quotes)
         total += -value if account["kind"] == "credit_card" else value
         stale = stale or is_stale
-    for debt in db.execute("SELECT direction,asset_code,outstanding FROM debts WHERE outstanding>0").fetchall():
-        total += amount_to_try(debt["asset_code"], float(debt["outstanding"]), quotes) * (
+    debts = db.execute(
+        "SELECT id,direction,asset_code,outstanding,created_at FROM debts WHERE outstanding>0"
+    ).fetchall()
+    for debt in debts:
+        outstanding = float(debt["outstanding"])
+        if as_of is not None:
+            if str(debt["created_at"])[:10] > as_of.isoformat():
+                continue
+            # Debt payments dated after the forecast cutoff have already reduced
+            # today's outstanding balance, so add them back for the cutoff date.
+            future_payments = db.execute(
+                """SELECT COALESCE(SUM(dp.amount),0) AS amount
+                   FROM debt_payments dp JOIN entries e ON e.id=dp.entry_id
+                   WHERE dp.debt_id=? AND e.entry_date>?""",
+                (debt["id"], as_of.isoformat()),
+            ).fetchone()["amount"]
+            outstanding += float(future_payments or 0)
+        total += amount_to_try(debt["asset_code"], outstanding, quotes) * (
             1 if debt["direction"] == "receivable" else -1
         )
         if debt["asset_code"] != "TRY" and debt["asset_code"] not in quotes:
