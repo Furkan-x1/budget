@@ -355,6 +355,7 @@ def month_outlook(month: str | None = None):
         "total_expense": round(expense, 2),
         "projected_net": round(income - expense, 2),
         "planned_count": len(planned),
+        "projected_plan_count": len(projection_plans),
         "income_item_count": len(actual_details["income"]) + len(planned_details["income"]),
         "expense_item_count": len(actual_details["expense"]) + len(planned_details["expense"]),
         "planned_income_items": actual_details["income"] + planned_details["income"],
