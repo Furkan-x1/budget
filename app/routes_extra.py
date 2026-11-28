@@ -322,8 +322,12 @@ def month_outlook(month: str | None = None):
                 })
     income = actual["income"] + expected["income"]
     expense = actual["expense"] + expected["expense"]
+    current_net_worth, net_worth_rate_stale = total_net_worth_try(db, quotes)
+    projected_total_net_worth = current_net_worth + expected["income"] - expected["expense"]
     return {
         "month": selected,
+        "current_total_net_worth": round(current_net_worth, 2),
+        "projected_total_net_worth": round(projected_total_net_worth, 2),
         "actual_income": round(actual["income"], 2),
         "actual_expense": round(actual["expense"], 2),
         "planned_income": round(expected["income"], 2),
@@ -336,7 +340,7 @@ def month_outlook(month: str | None = None):
         "expense_item_count": len(actual_details["expense"]) + len(planned_details["expense"]),
         "planned_income_items": actual_details["income"] + planned_details["income"],
         "planned_expense_items": actual_details["expense"] + planned_details["expense"],
-        "quote_stale": any(q["is_stale"] for code, q in quotes.items() if code != "TRY"),
+        "quote_stale": net_worth_rate_stale or any(q["is_stale"] for code, q in quotes.items() if code != "TRY"),
     }
 
 
