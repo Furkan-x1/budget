@@ -297,6 +297,11 @@ class BudgetApiSmokeTest(unittest.TestCase):
         self.assertGreaterEqual(outlook_data["planned_count"], 1)
         self.assertIn("planned_income_items", outlook_data)
         self.assertIn("planned_expense_items", outlook_data)
+        self.assertEqual(outlook_data["income_item_count"], len(outlook_data["planned_income_items"]))
+        self.assertEqual(outlook_data["expense_item_count"], len(outlook_data["planned_expense_items"]))
+        self.assertTrue(all("status" in item for item in (
+            outlook_data["planned_income_items"] + outlook_data["planned_expense_items"]
+        )))
         future_plan_detail = next(
             item for item in outlook_data["planned_expense_items"]
             if item["description"] == "Gelecek tarihli alışveriş · 1/3"
