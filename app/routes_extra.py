@@ -320,9 +320,9 @@ def month_outlook(month: str | None = None):
                     "amount_try": round(amount_try, 2),
                     "status": "pending",
                 })
+        current_net_worth, net_worth_rate_stale = total_net_worth_try(db, quotes)
     income = actual["income"] + expected["income"]
     expense = actual["expense"] + expected["expense"]
-    current_net_worth, net_worth_rate_stale = total_net_worth_try(db, quotes)
     projected_total_net_worth = current_net_worth + expected["income"] - expected["expense"]
     return {
         "month": selected,
