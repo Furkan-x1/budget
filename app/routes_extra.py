@@ -318,6 +318,7 @@ def month_outlook(month: str | None = None):
                     "amount": round(float(item["amount"]), 2),
                     "asset_code": account["asset_code"],
                     "amount_try": round(amount_try, 2),
+                    "status": "pending",
                 })
     income = actual["income"] + expected["income"]
     expense = actual["expense"] + expected["expense"]
