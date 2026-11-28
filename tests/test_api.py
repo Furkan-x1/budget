@@ -131,6 +131,30 @@ class BudgetApiSmokeTest(unittest.TestCase):
         })
         self.assertEqual(salary.status_code, 200, salary.text)
         salary_id = salary.json()["id"]
+
+        # Complete a past salary at the original amount, then increase the
+        # recurring template amount. The completed historical entry must stay unchanged.
+        completed_november_salary = client.post(f"/api/schedules/{salary_id}/complete", json={
+            "occurrence_key": "2026-11-15",
+        })
+        self.assertEqual(completed_november_salary.status_code, 200, completed_november_salary.text)
+        edited_schedule = client.patch(f"/api/schedules/{salary_id}", json={
+            "name": "Maaş", "entry_type": "income", "amount": 60000,
+            "account_id": bank, "category": "Maaş",
+        })
+        self.assertEqual(edited_schedule.status_code, 200, edited_schedule.text)
+        historical_salary = next(
+            x for x in client.get("/api/entries?month=2026-11").json()
+            if x["id"] == completed_november_salary.json()["id"]
+        )
+        self.assertEqual(historical_salary["amount"], 50000)
+        self.assertEqual(historical_salary["description"], "Maaş")
+        future_template_salary = client.get("/api/forecast?month=2026-12").json()
+        self.assertEqual(
+            next(x for x in future_template_salary if x["source_type"] == "schedule")["amount"],
+            60000,
+        )
+
         changed_salary = client.patch(f"/api/occurrences/schedule/{salary_id}/2026-12-15", json={
             "due_date": "2026-12-20", "amount": 42000,
             "description": "Maaş (izin kesintisi)",
@@ -143,7 +167,7 @@ class BudgetApiSmokeTest(unittest.TestCase):
         # Other months still use the original recurring amount.
         january = client.get("/api/forecast?month=2027-01").json()
         january_salary = next(x for x in january if x["source_type"] == "schedule")
-        self.assertEqual(january_salary["amount"], 50000)
+        self.assertEqual(january_salary["amount"], 60000)
         completed_salary = client.post(f"/api/schedules/{salary_id}/complete", json={
             "occurrence_key": "2026-12-15",
         })
