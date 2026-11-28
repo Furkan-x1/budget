@@ -320,10 +320,29 @@ def month_outlook(month: str | None = None):
                     "amount_try": round(amount_try, 2),
                     "status": "pending",
                 })
-        current_net_worth, net_worth_rate_stale = total_net_worth_try(db, quotes)
+
+        # Calculate the balance sheet at the selected month end. Future-dated
+        # entries after that date must not leak into an earlier month's forecast.
+        current_net_worth, net_worth_rate_stale = total_net_worth_try(db, quotes, as_of=month_end)
+
+        # For a current/future target month, carry every still-pending plan from
+        # the current month's start through the selected month end. This makes
+        # the total-net-worth forecast cumulative as the month picker advances.
+        projection_plans = []
+        if month_end >= date.today():
+            projection_start = date.today().replace(day=1)
+            projection_plans = collect_planned(db, projection_start, month_end)
+        projection_expected = {"income": 0.0, "expense": 0.0}
+        for item in projection_plans:
+            account = accounts.get(item["account_id"])
+            if account and item["entry_type"] in projection_expected:
+                amount_try = amount_to_try(account["asset_code"], float(item["amount"]), quotes)
+                projection_expected[item["entry_type"]] += amount_try
     income = actual["income"] + expected["income"]
     expense = actual["expense"] + expected["expense"]
-    projected_total_net_worth = current_net_worth + expected["income"] - expected["expense"]
+    projected_total_net_worth = (
+        current_net_worth + projection_expected["income"] - projection_expected["expense"]
+    )
     return {
         "month": selected,
         "current_total_net_worth": round(current_net_worth, 2),
