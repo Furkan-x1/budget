@@ -278,15 +278,29 @@ def month_outlook(month: str | None = None):
     with db_conn() as db:
         quotes = get_quote_map(db)
         rows = db.execute(
-            """SELECT e.entry_type,e.amount,a.asset_code FROM entries e
-               JOIN accounts a ON a.id=e.account_id
+            """SELECT e.entry_type,e.entry_date,e.amount,e.category,e.description,
+                      a.name AS account_name,a.asset_code
+               FROM entries e JOIN accounts a ON a.id=e.account_id
                WHERE substr(e.entry_date,1,7)=? AND e.entry_type IN ('income','expense')
-               AND COALESCE(e.category,'') NOT IN (?,?,?,?)""",
+               AND COALESCE(e.category,'') NOT IN (?,?,?,?)
+               ORDER BY e.entry_date,e.id""",
             (selected, *excluded_categories),
         ).fetchall()
         actual = {"income": 0.0, "expense": 0.0}
+        actual_details = {"income": [], "expense": []}
         for row in rows:
-            actual[row["entry_type"]] += amount_to_try(row["asset_code"], float(row["amount"]), quotes)
+            amount_try = amount_to_try(row["asset_code"], float(row["amount"]), quotes)
+            actual[row["entry_type"]] += amount_try
+            actual_details[row["entry_type"]].append({
+                "description": row["description"] or "İşlem",
+                "due_date": row["entry_date"],
+                "category": row["category"] or "",
+                "account_name": row["account_name"],
+                "amount": round(float(row["amount"]), 2),
+                "asset_code": row["asset_code"],
+                "amount_try": round(amount_try, 2),
+                "status": "completed",
+            })
         planned = collect_planned(db, month_start, month_end)
         accounts = {row["id"]: row for row in db.execute("SELECT id,name,asset_code FROM accounts").fetchall()}
         expected = {"income": 0.0, "expense": 0.0}
@@ -317,8 +331,10 @@ def month_outlook(month: str | None = None):
         "total_expense": round(expense, 2),
         "projected_net": round(income - expense, 2),
         "planned_count": len(planned),
-        "planned_income_items": planned_details["income"],
-        "planned_expense_items": planned_details["expense"],
+        "income_item_count": len(actual_details["income"]) + len(planned_details["income"]),
+        "expense_item_count": len(actual_details["expense"]) + len(planned_details["expense"]),
+        "planned_income_items": actual_details["income"] + planned_details["income"],
+        "planned_expense_items": actual_details["expense"] + planned_details["expense"],
         "quote_stale": any(q["is_stale"] for code, q in quotes.items() if code != "TRY"),
     }
 
